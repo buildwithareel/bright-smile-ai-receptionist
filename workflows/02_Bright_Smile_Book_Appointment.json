@@ -1,0 +1,682 @@
+{
+  "name": "Bright Smile: 2 - Book Appointment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 2: Book Appointment\nCalled by the Retell function **book_appointment**.\n\n**Safety rules built in**\n- Needs `caller_confirmation = true` (the caller said yes to this exact slot)\n- Needs a Retell call ID (taken from Retell's `call` object, never from the AI)\n- Checks hours, working day, horizon, slot grid, service duration\n- Searches the calendar for this call ID first (no double booking on a repeat request)\n- Rechecks the real calendar right before creating the event\n- Says 'booked' ONLY after Google Calendar returns an event ID\n\n**Setup:** same 5 steps as Workflow 1 (Header Auth credential, Google Calendar credential, fill in Configuration, activate, put the Production URL + `x-nevora-key` header into Retell).",
+        "height": 330,
+        "width": 600,
+        "color": 4
+      },
+      "id": "7b293ce1-1c80-5d15-a165-4f9af2da5ddf",
+      "name": "Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Keep identical to Workflow 1\nCopy the values from Workflow 1's Configuration node (calendar, working days, durations, buffer, horizon, slot interval).\n\nExtra here: EVENT_TITLE_PREFIX and INCLUDE_NAME_IN_TITLE (true/false). Titles never include health details; the service is only in the description.",
+        "height": 230,
+        "width": 460,
+        "color": 7
+      },
+      "id": "210e560b-6689-5aa5-96b5-31656ede3a38",
+      "name": "Note - Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        330,
+        330
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Double-booking protection\n1) *Find Existing Booking* searches for this call ID.\n2) *Recheck Calendar* reads the day again immediately before creating.\nA tiny race window remains if two different calls pick the same slot in the same second; for production, add a calendar lock or booking queue.",
+        "height": 190,
+        "width": 520,
+        "color": 5
+      },
+      "id": "8d9a491e-caeb-58fd-9ca0-d6192bb3e06c",
+      "name": "Note - Duplicate and recheck",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bright-smile/book-appointment",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9e9aa16e-20d6-5b69-8128-9ad3d581bc1e",
+      "name": "Retell Webhook - book_appointment",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "7641244c-7d64-5011-8d54-43d799abdb08",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Bright Smile Retell Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4e029e1-192f-548f-ace8-999df06bfa5a",
+              "name": "CLINIC_NAME",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "b32f9613-c48c-599b-8991-1d5ff695046f",
+              "name": "CLINIC_TIMEZONE",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "15cc18cd-e26d-5bf7-bc0c-008e7524584a",
+              "name": "OPEN_TIME",
+              "value": "09:00",
+              "type": "string"
+            },
+            {
+              "id": "96db277c-aa0a-5dd6-b7a2-c6012d98b6cc",
+              "name": "CLOSE_TIME",
+              "value": "20:00",
+              "type": "string"
+            },
+            {
+              "id": "85fe7e07-59e7-52bb-a48d-a0d6dbe57899",
+              "name": "WORKING_DAYS",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "a7f9a78a-43a4-59a7-ae98-53e0012e23c9",
+              "name": "SERVICE_DURATION_MINUTES",
+              "value": "{\"general_checkup\": \"CONFIGURE\", \"teeth_cleaning\": \"CONFIGURE\", \"braces\": \"CONFIGURE\", \"teeth_whitening\": \"CONFIGURE\", \"root_canal\": \"CONFIGURE\", \"extraction\": \"CONFIGURE\", \"dental_implant\": \"CONFIGURE\"}",
+              "type": "string"
+            },
+            {
+              "id": "aa0c5298-804c-5bf5-883a-b4c100f6ed83",
+              "name": "APPOINTMENT_BUFFER_MINUTES",
+              "value": "0",
+              "type": "string"
+            },
+            {
+              "id": "415653d5-f6b9-5cf0-967c-98354b4a325a",
+              "name": "BOOKING_HORIZON_DAYS",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "24545021-8a89-561e-bf7b-1f9d9d34e89f",
+              "name": "SLOT_INTERVAL_MINUTES",
+              "value": "30",
+              "type": "string"
+            },
+            {
+              "id": "6d2f5415-19bd-5d79-b774-1dab341161f8",
+              "name": "MIN_LEAD_MINUTES",
+              "value": "60",
+              "type": "string"
+            },
+            {
+              "id": "56dfa15f-d11c-5e77-8a0c-b2b73d80b983",
+              "name": "GOOGLE_CALENDAR_ID",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "21278e47-7e80-52dd-a0c9-f84642b00ce7",
+              "name": "EVENT_TITLE_PREFIX",
+              "value": "Bright Smile Appointment",
+              "type": "string"
+            },
+            {
+              "id": "b5ec1f7f-fb86-5b71-8c6b-713b8e252fa7",
+              "name": "INCLUDE_NAME_IN_TITLE",
+              "value": "true",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a4c6484a-b2b5-55f9-a673-b1c398a43dbe",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Validate Input: strict checks before anything touches the calendar.\nconst cfg = $input.first().json;            // Configuration values + webhook fields\nconst body = cfg.body || {};\nconst args = body.args || {};\nconst callId = body.call && body.call.call_id ? String(body.call.call_id).trim() : '';\nconst zone = cfg.CLINIC_TIMEZONE;\n\nconst done = (result, needsCalendar = false, extra = {}) => [{ json: { needsCalendar, result, ...extra } }];\nconst fail = (code, message) => done({ success: false, error_code: code, message });\nconst isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'CONFIGURE';\n\n// ---- 1. Configuration ----\nif (!isSet(cfg.GOOGLE_CALENDAR_ID) || !isSet(cfg.WORKING_DAYS) || !isSet(cfg.BOOKING_HORIZON_DAYS))\n  return fail('NOT_CONFIGURED', 'The booking system is not set up yet. Apologize and offer a staff callback.');\nconst DAY = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };\nconst workingDays = String(cfg.WORKING_DAYS).split(',').map(s => DAY[s.trim().slice(0, 3).toLowerCase()]).filter(Boolean);\nconst horizon = parseInt(cfg.BOOKING_HORIZON_DAYS, 10);\nif (workingDays.length === 0 || !(horizon > 0)) return fail('NOT_CONFIGURED', 'The booking system is not set up correctly. Apologize and offer a staff callback.');\nlet durations;\ntry { durations = JSON.parse(cfg.SERVICE_DURATION_MINUTES); } catch (e) { return fail('NOT_CONFIGURED', 'Service durations are invalid. Apologize and offer a staff callback.'); }\n\n// ---- 2. Request checks ----\nif (!callId) return fail('MISSING_CALL_ID', 'No call ID was received, so the booking cannot be protected against duplicates. Apologize and offer a staff callback.');\nconst confirmed = args.caller_confirmation === true || String(args.caller_confirmation).toLowerCase() === 'true';\nif (!confirmed) return fail('NOT_CONFIRMED', 'The caller has not clearly confirmed. Read the slot back, ask \"Shall I book that?\", and only call again after a clear yes.');\n\nconst name = String(args.caller_name || '').replace(/[^\\p{L}\\p{M}\\s'.-]/gu, '').replace(/\\s+/g, ' ').trim().slice(0, 60);\nif (!name) return fail('INVALID_NAME', 'The caller name is missing. Ask for their name.');\nconst phone = String(args.caller_phone || '').replace(/[\\s().-]/g, '');\nif (!/^\\+[1-9]\\d{7,14}$/.test(phone)) return fail('INVALID_PHONE', 'The phone number is not valid. Ask the caller to repeat it, digit by digit.');\n\nconst service = String(args.service || '').trim();\nif (!Object.prototype.hasOwnProperty.call(durations, service)) return fail('INVALID_SERVICE', 'Unknown service. Ask which dental service they need.');\nconst dur = parseInt(durations[service], 10);\nif (!(dur > 0)) return fail('SERVICE_DURATION_NOT_CONFIGURED', 'Staff must confirm the appointment length for this service. Do not book it; offer a staff callback.');\n\nconst start = DateTime.fromISO(String(args.appointment_start || '').trim(), { zone });\nif (!start.isValid) return fail('INVALID_SLOT', 'The appointment time was not valid. Offer slots from check_availability again.');\nconst end = start.plus({ minutes: dur });\n\n// ---- 3. Clinic rules ----\nconst now = DateTime.now().setZone(zone);\nconst lead = Math.max(0, parseInt(cfg.MIN_LEAD_MINUTES, 10) || 0);\nif (start.toMillis() < now.plus({ minutes: lead }).toMillis()) return fail('SLOT_IN_PAST', 'That time has passed or is too soon. Offer other slots from check_availability.');\nif (start.startOf('day') > now.startOf('day').plus({ days: horizon })) return fail('BEYOND_BOOKING_HORIZON', 'That date is too far ahead. Ask for an earlier date.');\nif (!workingDays.includes(start.weekday)) return fail('CLOSED_DAY', 'The clinic is closed that day. Offer another day.');\nconst [oh, om] = String(cfg.OPEN_TIME).split(':').map(Number);\nconst [ch, cm] = String(cfg.CLOSE_TIME).split(':').map(Number);\nconst open = start.set({ hour: oh, minute: om, second: 0, millisecond: 0 });\nconst close = start.set({ hour: ch, minute: cm, second: 0, millisecond: 0 });\nif (start < open || end > close) return fail('OUTSIDE_HOURS', 'That time is outside opening hours. Offer slots from check_availability.');\nconst interval = Math.max(5, parseInt(cfg.SLOT_INTERVAL_MINUTES, 10) || 30);\nif (Math.round(start.diff(open, 'minutes').minutes) % interval !== 0) return fail('INVALID_SLOT', 'That is not an offered slot. Offer slots from check_availability.');\n\n// ---- 4. Event text (no health details; no transcript) ----\nconst titleBase = isSet(cfg.EVENT_TITLE_PREFIX) ? String(cfg.EVENT_TITLE_PREFIX) : 'Bright Smile Appointment';\nconst includeName = String(cfg.INCLUDE_NAME_IN_TITLE).toLowerCase() === 'true';\nconst eventTitle = includeName ? titleBase + ' - ' + name : titleBase;\nconst eventDescription = [\n  'Caller name: ' + name,\n  'Caller phone: ' + phone,\n  'Service: ' + service,\n  'Booking status: confirmed',\n  'Retell Call ID: ' + callId,\n  'Booked by: AI receptionist'\n].join('\\n');\n\nconst today = now.startOf('day');\nreturn done(null, true, { ctx: {\n  callId, name, phone, service, duration: dur,\n  startISO: start.toISO({ suppressMilliseconds: true }),\n  endISO: end.toISO({ suppressMilliseconds: true }),\n  spoken: start.toFormat(\"cccc, LLLL d 'at' h:mm a\"),\n  eventTitle, eventDescription,\n  dayMin: start.startOf('day').toISO({ suppressMilliseconds: true }),\n  dayMax: start.plus({ days: 1 }).startOf('day').toISO({ suppressMilliseconds: true }),\n  wideMin: today.toISO({ suppressMilliseconds: true }),\n  wideMax: today.plus({ days: horizon + 2 }).toISO({ suppressMilliseconds: true })\n} });\n"
+      },
+      "id": "cf3b8b3d-8a86-5bbf-b780-5e77e27aad27",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2fee1f36-8fe8-52dd-98a4-a773c7992fb5",
+              "leftValue": "={{ $json.needsCalendar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fe27e946-494b-5bb5-951a-0998da3b0dcc",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json.ctx.wideMin }}",
+        "timeMax": "={{ $json.ctx.wideMax }}",
+        "options": {
+          "singleEvents": true,
+          "query": "={{ $json.ctx.callId }}"
+        }
+      },
+      "id": "11c563fd-998e-55fd-9340-c04aeaf6dd3b",
+      "name": "Find Existing Booking",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        400
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Check Duplicate: has this call already created an appointment?\nconst ctx = $('Validate Input').first().json.ctx;\nconst marker = 'Retell Call ID: ' + ctx.callId;\nconst startMs = DateTime.fromISO(ctx.startISO).toMillis();\nlet found = null;\nfor (const item of $input.all()) {\n  const ev = item.json;\n  if (!ev || !ev.start || ev.status === 'cancelled') continue;\n  if (!String(ev.description || '').split('\\n').some(l => l.trim() === marker)) continue;\n  found = ev; break;\n}\nif (!found) return [{ json: { proceed: true, ctx } }];\n\nconst foundStart = found.start && (found.start.dateTime || found.start.date);\nconst sameSlot = foundStart && DateTime.fromISO(foundStart).toMillis() === startMs;\nif (sameSlot) {\n  return [{ json: { proceed: false, result: {\n    success: true, status: 'booked', already_booked: true, event_id: found.id || null,\n    start: ctx.startISO, end: ctx.endISO, spoken: ctx.spoken, service: ctx.service, duration_minutes: ctx.duration,\n    message: 'This appointment was already booked earlier in this call. Confirm it to the caller; do not book again.'\n  } } }];\n}\nreturn [{ json: { proceed: false, result: {\n  success: false, error_code: 'DUPLICATE_CALL_BOOKING',\n  message: 'An appointment was already booked during this call. Do not book another. Offer a staff callback for any change.'\n} } }];\n"
+      },
+      "id": "fdde6dab-41a0-5932-a60b-b053e85e8554",
+      "name": "Check Duplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "150fae21-e869-5e50-9e5d-008ffbe9d3c6",
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d6a81e0b-fd50-5d86-9dcb-d1cfd080f9f2",
+      "name": "Proceed to Booking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json.ctx.dayMin }}",
+        "timeMax": "={{ $json.ctx.dayMax }}",
+        "options": {
+          "singleEvents": true
+        }
+      },
+      "id": "8bc4200b-08d1-53ca-86aa-cad849e1e3b4",
+      "name": "Recheck Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        340
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Verify Slot Free: fresh calendar check immediately before creating the event.\nconst cfg = $('Configuration').first().json;\nconst ctx = $('Validate Input').first().json.ctx;\nconst zone = cfg.CLINIC_TIMEZONE;\nconst buffer = Math.max(0, parseInt(cfg.APPOINTMENT_BUFFER_MINUTES, 10) || 0);\nconst toTime = (x) => (!x ? null : (typeof x === 'string' ? x : (x.dateTime || x.date || null)));\nconst s = DateTime.fromISO(ctx.startISO).toMillis();\nconst e = DateTime.fromISO(ctx.endISO).toMillis();\nlet clash = false;\nfor (const item of $input.all()) {\n  const ev = item.json;\n  if (!ev || !ev.start || !ev.end || ev.status === 'cancelled') continue;\n  const bs0 = toTime(ev.start), be0 = toTime(ev.end);\n  if (!bs0 || !be0) continue;\n  const allDay = !!(ev.start.date && !ev.start.dateTime);\n  const bs = (allDay ? DateTime.fromISO(bs0, { zone }).startOf('day') : DateTime.fromISO(bs0)).toMillis();\n  const be = (allDay ? DateTime.fromISO(be0, { zone }).startOf('day') : DateTime.fromISO(be0)).toMillis();\n  if (s < be + buffer * 60000 && e + buffer * 60000 > bs) { clash = true; break; }\n}\nif (clash) {\n  return [{ json: { slotFree: false, result: {\n    success: false, error_code: 'SLOT_TAKEN',\n    message: 'That time is no longer available. Apologize and call check_availability to offer other times.'\n  } } }];\n}\nreturn [{ json: { slotFree: true, ctx } }];\n"
+      },
+      "id": "79bcce40-a240-5128-8f00-664834604de0",
+      "name": "Verify Slot Free",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7c1c68fc-688a-58e7-a9fc-1b8476433a25",
+              "leftValue": "={{ $json.slotFree }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "97dc6557-a410-555f-9ee9-b919c803129c",
+      "name": "Slot Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "start": "={{ $('Validate Input').first().json.ctx.startISO }}",
+        "end": "={{ $('Validate Input').first().json.ctx.endISO }}",
+        "additionalFields": {
+          "summary": "={{ $('Validate Input').first().json.ctx.eventTitle }}",
+          "description": "={{ $('Validate Input').first().json.ctx.eventDescription }}"
+        }
+      },
+      "id": "465c954e-82cd-558c-b5cf-e8c674987449",
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2400,
+        280
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Success Response: only reached after Google Calendar created the event.\nconst ctx = $('Validate Input').first().json.ctx;\nconst ev = $input.first().json;\nif (!ev || !ev.id) {\n  return [{ json: { result: { success: false, error_code: 'BOOKING_FAILED',\n    message: 'The booking could not be confirmed. Apologize, do not say it is booked, and offer a staff callback.' } } }];\n}\nreturn [{ json: { result: {\n  success: true, status: 'booked', already_booked: false, event_id: ev.id,\n  start: ctx.startISO, end: ctx.endISO, spoken: ctx.spoken, service: ctx.service, duration_minutes: ctx.duration,\n  message: 'Appointment confirmed in the calendar. You may now tell the caller it is booked.'\n} } }];\n"
+      },
+      "id": "2f56a9b4-4557-53a7-bd40-edc3e10ae2fb",
+      "name": "Build Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Calendar Error Response: a calendar lookup failed, so we cannot safely book.\nreturn [{ json: { result: {\n  success: false, error_code: 'CALENDAR_ERROR',\n  message: 'The calendar could not be checked right now. Apologize, do not say anything is booked, and offer a staff callback.'\n} } }];\n"
+      },
+      "id": "c8243003-2592-501c-b64c-3c650576e2a1",
+      "name": "Calendar Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Create Event Error Response: the event was NOT created.\nreturn [{ json: { result: {\n  success: false, error_code: 'BOOKING_FAILED',\n  message: 'The appointment could not be created. Apologize, do not say it is booked, and offer a staff callback.'\n} } }];\n"
+      },
+      "id": "2691b8e8-0156-563e-a9b0-0dc9f83bc595",
+      "name": "Create Event Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b42b8276-1087-5f11-bf04-b015f402e47f",
+      "name": "Respond to Retell",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2900,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Retell Webhook - book_appointment": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Booking": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calendar Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Proceed to Booking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proceed to Booking?": {
+      "main": [
+        [
+          {
+            "node": "Recheck Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck Calendar": {
+      "main": [
+        [
+          {
+            "node": "Verify Slot Free",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calendar Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Slot Free": {
+      "main": [
+        [
+          {
+            "node": "Slot Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Free?": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Build Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Event Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

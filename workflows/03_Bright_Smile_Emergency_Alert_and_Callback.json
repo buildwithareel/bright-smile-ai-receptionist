@@ -1,0 +1,433 @@
+{
+  "name": "Bright Smile: 3 - Emergency Alert and Staff Callback",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 3: Emergency Alert + Staff Callback\nTwo Retell functions share this workflow:\n- **send_emergency_alert** → `/webhook/bright-smile/emergency-alert`\n- **request_staff_callback** → `/webhook/bright-smile/staff-callback`\n\n**Setup**\n1. Reuse the Header Auth credential (`x-nevora-key`) on BOTH webhooks.\n2. Connect your Gmail OAuth2 credential on **Send Staff Email**.\n3. In **Configuration** set CLINIC_ALERT_EMAIL (the real staff inbox).\n4. Activate, then paste both Production URLs into Retell with the `x-nevora-key` header.\n\n**Design rules**\n- Emergency alerts are never blocked by validation: missing data gets safe defaults and the email still goes out.\n- Emails are plain text and contain only what is needed (no transcript, no diagnosis).\n- If the email fails, Retell is told the staff were NOT notified.",
+        "height": 380,
+        "width": 640,
+        "color": 4
+      },
+      "id": "8555462b-4597-5b69-889c-1395b3ce8761",
+      "name": "Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Settings\nCLINIC_ALERT_EMAIL must be a real inbox staff watch. Emergency alerts are email-only in this demo, so staff may not see them instantly; the agent is told not to promise a callback time.",
+        "height": 170,
+        "width": 420,
+        "color": 7
+      },
+      "id": "0d14e6cd-7b7b-565d-abbe-8bbd797a21f5",
+      "name": "Note - Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        330,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bright-smile/emergency-alert",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0e30367d-3df4-5248-a864-8ca7a67e69e6",
+      "name": "Retell Webhook - send_emergency_alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "1be0763c-3b44-5edc-94e9-07c5578fd45d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Bright Smile Retell Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bright-smile/staff-callback",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0f8974d0-c424-5a40-8fdb-c2273b8e4598",
+      "name": "Retell Webhook - request_staff_callback",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        520
+      ],
+      "webhookId": "d59222aa-c962-5890-85ef-4998b81353a9",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Bright Smile Retell Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "733481a3-2810-53bd-8832-6066e697c833",
+              "name": "requestType",
+              "value": "emergency",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "73191623-707d-55e9-affb-f06fcf32173e",
+      "name": "Mark Emergency",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "733481a3-2810-53bd-8832-6066e697c833",
+              "name": "requestType",
+              "value": "callback",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f27a28c2-0133-57df-9302-d3b033cfd91a",
+      "name": "Mark Callback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "958d8ebe-0c90-560c-9bb7-8552e1e1cc96",
+              "name": "CLINIC_NAME",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "60eb182e-30e1-53bd-8758-9b1c248b0ad5",
+              "name": "CLINIC_TIMEZONE",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "b02e0cfc-4519-52e9-a441-b4b4ebd6409c",
+              "name": "CLINIC_ALERT_EMAIL",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "716ba062-f080-500a-abf5-6fe686e4eebd",
+              "name": "EMAIL_SUBJECT_PREFIX",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "20b28e74-e896-5836-8161-55821ce69e8d",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Validate Request: builds the staff email for an emergency alert or a callback request.\n// Emergencies are NEVER blocked by validation: missing or odd data is replaced with safe defaults and the alert still goes out.\nconst cfg = $input.first().json;               // Configuration + requestType + webhook fields\nconst body = cfg.body || {};\nconst args = body.args || {};\nconst call = body.call || {};\nconst zone = cfg.CLINIC_TIMEZONE;\nconst type = cfg.requestType;                  // 'emergency' | 'callback'\nconst isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'CONFIGURE';\nconst clean = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, max);\nconst out = (result, valid = false, extra = {}) => [{ json: { valid, result, ...extra } }];\n\nconst to = String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst emailOk = /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(to);\nconst lifeNote = ' If the caller has trouble breathing or swallowing, or bleeding that will not stop, tell them to call 911 or get emergency medical care immediately.';\n\nif (!isSet(cfg.CLINIC_ALERT_EMAIL) || !emailOk) {\n  return out({ success: false, error_code: 'NOT_CONFIGURED',\n    message: 'Staff notification is not set up.' + (type === 'emergency' ? lifeNote + ' Collect a callback number, apologize, and do not promise a callback.' : ' Apologize and say staff could not be notified.') });\n}\n\nconst callId = clean(call.call_id, 80) || 'unknown';\nconst validPhone = (p) => { const s = String(p || '').replace(/[\\s().-]/g, ''); return /^\\+[1-9]\\d{7,14}$/.test(s) ? s : ''; };\nconst phone = validPhone(args.caller_phone) || validPhone(call.from_number);\nconst name = clean(args.caller_name, 60).replace(/[^\\p{L}\\p{M}\\s'.-]/gu, '').trim() || 'Not provided';\nconst when = DateTime.now().setZone(zone).toFormat(\"ccc, LLL d, yyyy 'at' h:mm a ZZZZ\");\nconst prefix = isSet(cfg.EMAIL_SUBJECT_PREFIX) ? clean(cfg.EMAIL_SUBJECT_PREFIX, 60) : 'Bright Smile Dental';\n\nif (type === 'emergency') {\n  const cats = ['severe_pain', 'facial_or_gum_swelling', 'uncontrolled_bleeding', 'dental_trauma', 'breathing_or_swallowing', 'other_urgent'];\n  const category = cats.includes(args.emergency_category) ? args.emergency_category : 'other_urgent';\n  const urgency = args.urgency_level === 'life_threatening' ? 'life_threatening' : 'urgent';\n  const statement = clean(args.short_caller_statement, 240) || 'Not provided';\n  const subject = prefix + ' - ' + (urgency === 'life_threatening' ? '[LIFE-THREATENING] ' : '[URGENT] ') + 'Emergency call alert';\n  const text = [\n    'URGENT CALL ALERT',\n    'Urgency: ' + urgency.replace('_', '-').toUpperCase(),\n    'Category: ' + category.replace(/_/g, ' '),\n    'Caller name: ' + name,\n    'Caller phone: ' + (phone || 'Not available'),\n    'Caller said: ' + statement,\n    'Time: ' + when,\n    'Retell call ID: ' + callId,\n    '',\n    'Please contact this caller as soon as possible. The AI receptionist gave no medical advice.' +\n      (urgency === 'life_threatening' ? ' The caller was told to call 911 or seek emergency care.' : ''),\n    '',\n    'This is an automated message from the AI receptionist demo.'\n  ].join('\\n');\n  return out(null, true, { kind: 'emergency', urgency, email: { to, subject, text } });\n}\n\n// callback request\nif (!phone) return out({ success: false, error_code: 'INVALID_PHONE', message: 'No valid callback number. Ask the caller to repeat their phone number, digit by digit.' });\nconst reasons = ['insurance_question', 'booking_failed', 'transfer_failed', 'wants_human', 'recording_declined', 'unanswered_question', 'other'];\nconst reason = reasons.includes(args.callback_reason) ? args.callback_reason : 'other';\nconst note = clean(args.note, 240) || 'Not provided';\nconst subject = prefix + ' - Callback request: ' + reason.replace(/_/g, ' ');\nconst text = [\n  'CALLBACK REQUEST',\n  'Reason: ' + reason.replace(/_/g, ' '),\n  'Caller name: ' + name,\n  'Caller phone: ' + phone,\n  'Note: ' + note,\n  'Time: ' + when,\n  'Retell call ID: ' + callId,\n  '',\n  'Please call this person back during working hours.',\n  '',\n  'This is an automated message from the AI receptionist demo.'\n].join('\\n');\nreturn out(null, true, { kind: 'callback', urgency: 'normal', email: { to, subject, text } });\n"
+      },
+      "id": "b5527132-5a40-5a9d-8338-e028f6318ad3",
+      "name": "Validate Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "334867ac-126e-5225-92f4-de24fd8a1a80",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ead07b42-e7cb-5e73-8ea9-b0463a0ad5a6",
+      "name": "Valid and Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email.to }}",
+        "subject": "={{ $json.email.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6b438c24-2294-50e5-b5a0-90ec0f55e368",
+      "name": "Send Staff Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1180,
+        340
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Success Response: only reached after Gmail confirmed the send.\nconst v = $('Validate Request').first().json;\nconst sent = $input.first().json;\nif (!sent || !sent.id) {\n  return [{ json: { result: { success: false, error_code: v.kind === 'emergency' ? 'ALERT_FAILED' : 'CALLBACK_FAILED',\n    message: 'Staff could not be notified. Apologize and do not promise a callback.' } } }];\n}\nconst msg = v.kind === 'emergency'\n  ? 'Staff have been alerted by email. Stay calm and kind. Do not give medical advice and do not promise an exact callback time. If transfer is available offer it; otherwise confirm the caller\\'s callback number.'\n  : 'Staff have been notified and will call the caller back. Do not promise an exact time.';\nreturn [{ json: { result: { success: true, notified: true, kind: v.kind, message: msg } } }];\n"
+      },
+      "id": "14c9096f-b138-5cf9-bcf7-498d55555195",
+      "name": "Build Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Alert Failed Response: the Gmail send failed, so staff were NOT notified.\nconst v = $('Validate Request').first().json;\nconst lifeNote = ' If the caller has trouble breathing or swallowing, or bleeding that will not stop, tell them to call 911 or get emergency medical care immediately.';\nif (v.kind === 'emergency') {\n  return [{ json: { result: { success: false, error_code: 'ALERT_FAILED',\n    message: 'Staff could NOT be notified automatically. Apologize, do not promise a callback, and advise the caller to seek urgent dental or medical care.' + lifeNote } } }];\n}\nreturn [{ json: { result: { success: false, error_code: 'CALLBACK_FAILED',\n  message: 'The callback request could not be sent. Apologize, do not promise a callback, and suggest the caller try again later.' } } }];\n"
+      },
+      "id": "72777dc7-e519-5765-81ad-c51e263eec81",
+      "name": "Alert Failed Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7e712e8a-629d-5f14-b11d-2b676c9e605e",
+      "name": "Respond to Retell",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Retell Webhook - send_emergency_alert": {
+      "main": [
+        [
+          {
+            "node": "Mark Emergency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retell Webhook - request_staff_callback": {
+      "main": [
+        [
+          {
+            "node": "Mark Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Emergency": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Callback": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Valid and Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid and Configured?": {
+      "main": [
+        [
+          {
+            "node": "Send Staff Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Staff Email": {
+      "main": [
+        [
+          {
+            "node": "Build Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Failed Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Failed Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

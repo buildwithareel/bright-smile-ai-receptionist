@@ -1,0 +1,394 @@
+{
+  "name": "Bright Smile: 1 - Check Availability",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 1: Check Availability\nCalled by the Retell function **check_availability**.\n\n**Setup (5 steps)**\n1. Create a *Header Auth* credential: Name `x-nevora-key`, Value = your own long random secret. Select it on the Webhook node.\n2. Connect your Google Calendar OAuth2 credential on **Get Calendar Events**.\n3. Fill in the yellow **Configuration** node (everything marked CONFIGURE).\n4. Activate the workflow, then copy the **Production URL** (it contains /webhook/, not /webhook-test/) into the Retell function.\n5. In Retell add header `x-nevora-key` with the same secret.\n\nUntil WORKING_DAYS, BOOKING_HORIZON_DAYS, GOOGLE_CALENDAR_ID and the service durations are set, this workflow safely refuses (the agent offers a staff callback).",
+        "height": 330,
+        "width": 560,
+        "color": 4
+      },
+      "id": "28b1f03f-ad8f-5847-8a4b-25b23c3e419b",
+      "name": "Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## All settings live here\nWORKING_DAYS: `Mon,Tue,Wed,Thu,Fri,Sat` (3-letter day names)\nSERVICE_DURATION_MINUTES: JSON, whole minutes per service. Left as CONFIGURE = that service cannot be auto-booked.\nBOOKING_HORIZON_DAYS: how many days ahead callers may book.\nAPPOINTMENT_BUFFER_MINUTES: gap required between appointments (0 = none).\nSLOT_INTERVAL_MINUTES / MIN_LEAD_MINUTES / MAX_SLOTS_RETURNED: technical defaults you may change.\n\nKeep these values identical in Workflow 2 (copy/paste this node).",
+        "height": 290,
+        "width": 460,
+        "color": 7
+      },
+      "id": "f21d7071-7c5e-5cd0-a892-0245810040da",
+      "name": "Note - Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        330,
+        330
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Calendar lookup\nReads real events for the requested day. If Google Calendar fails, the error output returns CALENDAR_ERROR and the agent must not guess availability. 'Always Output Data' is on so an empty calendar still produces a result.",
+        "height": 200,
+        "width": 380,
+        "color": 5
+      },
+      "id": "67d83ba1-0fe1-5dde-8e89-93bfe6ae151d",
+      "name": "Note - Calendar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        330
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bright-smile/check-availability",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6fb36dc0-b55f-5504-a9f4-2fc438882d9c",
+      "name": "Retell Webhook - check_availability",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "0ff81b0b-3d50-5fdb-ac2b-a736946d9efd",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Bright Smile Retell Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "43207038-3253-5083-8620-04b2ac7cfeeb",
+              "name": "CLINIC_NAME",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "21e1c0c6-d298-5ef9-b3e7-e58965b2c9f3",
+              "name": "CLINIC_TIMEZONE",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "046414cd-3d93-583a-905e-c6439e7d47d7",
+              "name": "OPEN_TIME",
+              "value": "09:00",
+              "type": "string"
+            },
+            {
+              "id": "7ff05c37-26a9-5aa5-83fb-26a2932ab337",
+              "name": "CLOSE_TIME",
+              "value": "20:00",
+              "type": "string"
+            },
+            {
+              "id": "2242704b-f570-58c2-bb9d-a2ca8b801ba8",
+              "name": "WORKING_DAYS",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "98b00f49-f4b5-569f-824c-1b9dabe2f009",
+              "name": "SERVICE_DURATION_MINUTES",
+              "value": "{\"general_checkup\": \"CONFIGURE\", \"teeth_cleaning\": \"CONFIGURE\", \"braces\": \"CONFIGURE\", \"teeth_whitening\": \"CONFIGURE\", \"root_canal\": \"CONFIGURE\", \"extraction\": \"CONFIGURE\", \"dental_implant\": \"CONFIGURE\"}",
+              "type": "string"
+            },
+            {
+              "id": "5acec908-94e2-59d2-8a28-0619715c11cc",
+              "name": "APPOINTMENT_BUFFER_MINUTES",
+              "value": "0",
+              "type": "string"
+            },
+            {
+              "id": "bc9c571e-628d-525b-8b0b-1d132a1ade65",
+              "name": "BOOKING_HORIZON_DAYS",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "fe25bfe5-cd4d-5e3b-bba3-1d358472ffd7",
+              "name": "SLOT_INTERVAL_MINUTES",
+              "value": "30",
+              "type": "string"
+            },
+            {
+              "id": "4579effb-acf4-5fbd-bce4-4fdaaf6e6875",
+              "name": "MIN_LEAD_MINUTES",
+              "value": "60",
+              "type": "string"
+            },
+            {
+              "id": "96deaaec-3d31-5b5f-8f0e-c5529924bf33",
+              "name": "MAX_SLOTS_RETURNED",
+              "value": "3",
+              "type": "string"
+            },
+            {
+              "id": "033cf1ac-955c-5cc0-96aa-431ca3b46a56",
+              "name": "GOOGLE_CALENDAR_ID",
+              "value": "CONFIGURE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c7069420-d3f6-53db-85b9-0a6352f80905",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        400
+      ],
+      "color": "#FFD700"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Validate Input: checks Configuration + Retell arguments, decides whether a calendar lookup is needed.\nconst cfg = $input.first().json;            // Configuration values + webhook fields (body, headers)\nconst body = cfg.body || {};\nconst args = body.args || {};\nconst callId = (body.call && body.call.call_id) || null;\nconst zone = cfg.CLINIC_TIMEZONE;\n\nconst done = (result, needsCalendar = false, extra = {}) => [{ json: { needsCalendar, result, ...extra } }];\nconst fail = (code, message) => done({ success: false, error_code: code, message });\nconst isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'CONFIGURE';\n\n// ---- 1. Configuration checks (never guess clinic data) ----\nif (!isSet(cfg.GOOGLE_CALENDAR_ID)) return fail('NOT_CONFIGURED', 'The booking system is not set up yet. Apologize and offer a staff callback.');\nif (!isSet(cfg.WORKING_DAYS)) return fail('NOT_CONFIGURED', 'Clinic working days are not set up yet. Apologize and offer a staff callback.');\nconst DAY = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };\nconst workingDays = String(cfg.WORKING_DAYS).split(',').map(s => DAY[s.trim().slice(0, 3).toLowerCase()]).filter(Boolean);\nif (workingDays.length === 0) return fail('NOT_CONFIGURED', 'Clinic working days are invalid. Apologize and offer a staff callback.');\nconst horizon = parseInt(cfg.BOOKING_HORIZON_DAYS, 10);\nif (!(horizon > 0)) return fail('NOT_CONFIGURED', 'The booking horizon is not set up yet. Apologize and offer a staff callback.');\nlet durations;\ntry { durations = JSON.parse(cfg.SERVICE_DURATION_MINUTES); } catch (e) { return fail('NOT_CONFIGURED', 'Service durations are invalid. Apologize and offer a staff callback.'); }\n\n// ---- 2. Retell arguments ----\nconst service = String(args.service || '').trim();\nif (!Object.prototype.hasOwnProperty.call(durations, service)) return fail('INVALID_SERVICE', 'Unknown service. Ask the caller which dental service they need.');\nconst dur = parseInt(durations[service], 10);\nif (!(dur > 0)) return fail('SERVICE_DURATION_NOT_CONFIGURED', 'Staff must confirm the appointment length for this service. Do not book it; offer a staff callback.');\n\nconst dateStr = String(args.preferred_date || '').trim();\nconst day = DateTime.fromISO(dateStr, { zone });\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateStr) || !day.isValid) return fail('INVALID_DATE', 'The date was not clear. Ask the caller to repeat the date.');\n\nlet preferredTime = null;\nif (args.preferred_time !== undefined && args.preferred_time !== null && String(args.preferred_time).trim() !== '') {\n  preferredTime = String(args.preferred_time).trim();\n  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(preferredTime)) return fail('INVALID_TIME', 'The time was not clear. Ask the caller to repeat the time.');\n}\nconst windows = ['morning', 'afternoon', 'evening', 'any'];\nconst win = windows.includes(args.time_window) ? args.time_window : 'any';\n\n// ---- 3. Date rules (all in the clinic timezone) ----\nconst now = DateTime.now().setZone(zone);\nconst today = now.startOf('day');\nif (day < today) return fail('DATE_IN_PAST', 'That date has already passed. Ask the caller for a future date.');\nif (day > today.plus({ days: horizon })) return fail('BEYOND_BOOKING_HORIZON', 'Appointments can only be booked up to ' + horizon + ' days ahead. Ask for an earlier date.');\nif (!workingDays.includes(day.weekday)) {\n  return done({ success: true, service, duration_minutes: dur, timezone: zone, requested_date: dateStr, available_slots: [], message: 'The clinic is closed on ' + day.toFormat('cccc') + 's. Offer another day.' });\n}\n\nconst [oh, om] = String(cfg.OPEN_TIME).split(':').map(Number);\nconst [ch, cm] = String(cfg.CLOSE_TIME).split(':').map(Number);\nconst open = day.set({ hour: oh, minute: om, second: 0, millisecond: 0 });\nconst close = day.set({ hour: ch, minute: cm, second: 0, millisecond: 0 });\n// Requests outside opening hours are not rejected here: Build Slots ranks the nearest real openings instead.\n\nreturn done(null, true, { ctx: {\n  callId, service, duration: dur, dateStr, preferredTime, window: win,\n  openISO: open.toISO({ suppressMilliseconds: true }),\n  closeISO: close.toISO({ suppressMilliseconds: true }),\n  timeMin: day.startOf('day').toISO({ suppressMilliseconds: true }),\n  timeMax: day.plus({ days: 1 }).startOf('day').toISO({ suppressMilliseconds: true })\n} });\n"
+      },
+      "id": "27c54ed7-741b-5568-a5b0-bd0cdfbc4931",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e76fbd49-b79a-5682-862a-5d9e4fe5a17e",
+              "leftValue": "={{ $json.needsCalendar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b754a88b-c67a-55cf-b5e5-219cd29f6442",
+      "name": "Calendar Lookup Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json.ctx.timeMin }}",
+        "timeMax": "={{ $json.ctx.timeMax }}",
+        "options": {
+          "singleEvents": true
+        }
+      },
+      "id": "b8094cd4-b399-5402-bac9-4ab2c12cc9ef",
+      "name": "Get Calendar Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        400
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Slots: turns calendar events into real, conflict-free appointment slots.\nconst cfg = $('Configuration').first().json;\nconst ctx = $('Validate Input').first().json.ctx;\nconst zone = cfg.CLINIC_TIMEZONE;\nconst interval = Math.max(5, parseInt(cfg.SLOT_INTERVAL_MINUTES, 10) || 30);\nconst buffer = Math.max(0, parseInt(cfg.APPOINTMENT_BUFFER_MINUTES, 10) || 0);\nconst lead = Math.max(0, parseInt(cfg.MIN_LEAD_MINUTES, 10) || 0);\nconst maxSlots = Math.max(1, parseInt(cfg.MAX_SLOTS_RETURNED, 10) || 3);\nconst dur = ctx.duration;\nconst open = DateTime.fromISO(ctx.openISO, { zone });\nconst close = DateTime.fromISO(ctx.closeISO, { zone });\n\n// Busy intervals from the calendar (all-day events block the whole day; cancelled events are ignored)\nconst toTime = (x) => (!x ? null : (typeof x === 'string' ? x : (x.dateTime || x.date || null)));\nconst busy = [];\nfor (const item of $input.all()) {\n  const ev = item.json;\n  if (!ev || !ev.start || !ev.end || ev.status === 'cancelled') continue;\n  const s = toTime(ev.start), e = toTime(ev.end);\n  if (!s || !e) continue;\n  const allDay = !!(ev.start.date && !ev.start.dateTime);\n  const sd = allDay ? DateTime.fromISO(s, { zone }).startOf('day') : DateTime.fromISO(s, { setZone: true });\n  const ed = allDay ? DateTime.fromISO(e, { zone }).startOf('day') : DateTime.fromISO(e, { setZone: true });\n  if (sd.isValid && ed.isValid) busy.push([sd.toMillis(), ed.toMillis()]);\n}\n\n// Every possible start time inside opening hours that does not clash and is not in the past\nconst nowMs = DateTime.now().setZone(zone).plus({ minutes: lead }).toMillis();\nconst all = [];\nfor (let t = open; t.plus({ minutes: dur }).toMillis() <= close.toMillis(); t = t.plus({ minutes: interval })) {\n  const s = t.toMillis(), e = t.plus({ minutes: dur }).toMillis();\n  if (s < nowMs) continue;\n  const clash = busy.some(([bs, be]) => s < be + buffer * 60000 && e + buffer * 60000 > bs);\n  if (!clash) all.push(t);\n}\n\nconst hr = (t) => t.hour + t.minute / 60;\nlet pool = all;\nlet note = '';\nif (ctx.preferredTime) {\n  const [ph, pm] = ctx.preferredTime.split(':').map(Number);\n  const target = ph + pm / 60;\n  const exact = all.some(t => t.toFormat('HH:mm') === ctx.preferredTime);\n  pool = [...all].sort((a, b) => Math.abs(hr(a) - target) - Math.abs(hr(b) - target));\n  if (!exact && all.length) note = ' The exact requested time is not available (it may be booked or outside opening hours); these are the closest openings.';\n} else if (ctx.window !== 'any') {\n  const inWin = (t) => ctx.window === 'morning' ? hr(t) < 12 : (ctx.window === 'afternoon' ? (hr(t) >= 12 && hr(t) < 17) : hr(t) >= 17);\n  const w = all.filter(inWin);\n  if (w.length) pool = w; else if (all.length) note = ' Nothing is free in the preferred part of the day, so these are other times that day.';\n}\n\nconst picked = pool.slice(0, maxSlots).sort((a, b) => a.toMillis() - b.toMillis());\nconst slots = picked.map(t => ({\n  start: t.toISO({ suppressMilliseconds: true }),\n  end: t.plus({ minutes: dur }).toISO({ suppressMilliseconds: true }),\n  spoken: t.toFormat(\"cccc, LLLL d 'at' h:mm a\")\n}));\n\nconst message = slots.length\n  ? 'Offer these real openings. Only offer times listed here.' + note\n  : 'There are no openings on this date. Ask the caller for another day.';\n\nreturn [{ json: { result: { success: true, service: ctx.service, duration_minutes: dur, timezone: zone, requested_date: ctx.dateStr, available_slots: slots, message } } }];\n"
+      },
+      "id": "02cd4440-c838-576b-9cdf-c2a2813f8e9d",
+      "name": "Build Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Calendar Error Response: the Google Calendar call failed, so we must NOT guess availability.\nreturn [{ json: { result: {\n  success: false,\n  error_code: 'CALENDAR_ERROR',\n  message: 'The calendar could not be checked right now. Apologize, do not guess availability, and offer a staff callback.'\n} } }];\n"
+      },
+      "id": "633c7f4e-7918-5caa-86ae-a60030ec1310",
+      "name": "Calendar Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.result) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "dd068aef-4df7-5f2c-bf81-60efc9e73e0b",
+      "name": "Respond to Retell",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Retell Webhook - check_availability": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Calendar Lookup Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Lookup Needed?": {
+      "main": [
+        [
+          {
+            "node": "Get Calendar Events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Calendar Events": {
+      "main": [
+        [
+          {
+            "node": "Build Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calendar Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slots": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retell",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

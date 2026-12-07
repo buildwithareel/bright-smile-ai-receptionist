@@ -1,0 +1,1254 @@
+{
+  "name": "Bright Smile: 4 - Call Logging and Summary (v2)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 4: Call Logging and Summary\nReceives Retell's post-call webhook.\n\n**Setup**\n1. In Configuration set: GOOGLE_SHEET_ID, GOOGLE_CALENDAR_ID (same as Workflow 1/2), CLINIC_ALERT_EMAIL, ADMIN_ALERT_EMAIL and RETELL_API_KEY (the key with the *webhook badge*).\n2. Connect Google Sheets + Gmail + Google Calendar credentials.\n3. Import the sheet template; keep the tab name `Bright Smile Call Logs`.\n4. Activate, then paste the Production URL `/webhook/bright-smile/retell-post-call` into the agent's Webhook URL in Retell.\n\n**What it does**\n- Verifies the `X-Retell-Signature` (HMAC-SHA256, 5-minute window). Anything unverified gets 401 and is dropped.\n- Replies 200 straight away, then works (so Retell does not time out and retry).\n- Uses only `call_analyzed` (final analysis). `call_ended` is acknowledged and ignored.\n- One sheet row per call ID (retries update the same row). The summary email is sent once.\n- Booking details (name, phone, service, date, time, status) come from YOUR Google Calendar: it finds the event carrying this call's ID. A booking is only logged as `booked` if that event exists.\n- Reason, emergency flag, transfer status etc. come from Retell's **Post call extraction** fields: add them in the Retell agent (see the guide) or those columns stay empty.\n- If Sheets or Gmail fail, the admin gets an email.",
+        "height": 400,
+        "width": 700,
+        "color": 4
+      },
+      "id": "8b0be7b4-c7cd-5224-944e-518191204b2c",
+      "name": "Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## RETELL_API_KEY is a secret\nAfter you paste it into Configuration, do NOT share or export this workflow. If your plan has n8n Variables, set the value to `={{ $vars.RETELL_API_KEY }}` instead. Consider turning off 'Save successful production executions' for this workflow.\n\nSIGNATURE_VERIFICATION `off` is for local testing only. Never leave it off when real calls arrive.",
+        "height": 230,
+        "width": 480,
+        "color": 3
+      },
+      "id": "1cc09b84-1e47-500f-bd40-cdf7d124c95b",
+      "name": "Note - Secret",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        300,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bright-smile/retell-post-call",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "64fbcc9e-aa79-5274-a981-67f1275284db",
+      "name": "Retell Webhook - post-call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "5002bd99-0f79-5ae0-94bb-f20138f96ed1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0fcfbb8a-a074-5052-9631-1b6e345477be",
+              "name": "CLINIC_NAME",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "bd5a16b6-27b5-5614-8070-879e1579a13d",
+              "name": "CLINIC_TIMEZONE",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "55f8cd32-4e7b-5365-99ba-907177f6b3f8",
+              "name": "CLINIC_ALERT_EMAIL",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "4028f16b-5501-5f93-aef1-41bfad284e42",
+              "name": "ADMIN_ALERT_EMAIL",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "4c226dc9-7b18-5d37-b9c5-b32b4888b890",
+              "name": "GOOGLE_SHEET_ID",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "8e51b8ae-b370-5950-9a47-f76beba07735",
+              "name": "GOOGLE_CALENDAR_ID",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "06952f81-df3c-55bd-9aff-c23f369a1fcb",
+              "name": "BOOKING_LOOKUP_DAYS",
+              "value": "90",
+              "type": "string"
+            },
+            {
+              "id": "83279b06-3836-5559-b5ef-b4f7120ef634",
+              "name": "LOG_SHEET_NAME",
+              "value": "Bright Smile Call Logs",
+              "type": "string"
+            },
+            {
+              "id": "8864cda2-42c2-5b97-be3e-f5c0d86c4e4d",
+              "name": "RETELL_API_KEY",
+              "value": "CONFIGURE",
+              "type": "string"
+            },
+            {
+              "id": "3c4583fa-1a2e-580f-9adf-5954d8ae94fe",
+              "name": "SIGNATURE_VERIFICATION",
+              "value": "on",
+              "type": "string"
+            },
+            {
+              "id": "7be9b1de-696c-5a0d-a9d3-60fc31a5c09e",
+              "name": "SUMMARY_MAX_CHARS",
+              "value": "500",
+              "type": "string"
+            },
+            {
+              "id": "0c37e2f0-157e-5ad0-ae7e-3f62018cd003",
+              "name": "SUMMARY_EMAIL_SUBJECT",
+              "value": "Bright Smile Dental – New Call Summary",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ffb322d6-37b7-5d1a-904e-2f6cc2680100",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Verify Signature: Retell signs every webhook. Header format: v=<timestamp ms>,d=<hex digest>\n// digest = HMAC-SHA256(rawBody + timestamp, RETELL_API_KEY). Fails CLOSED on any problem.\nconst item = $input.first();\nconst cfg = item.json;\nconst bad = (reason) => [{ json: { signatureValid: false, reason } }];\nconst mode = String(cfg.SIGNATURE_VERIFICATION || 'on').trim().toLowerCase();\nconst apiKey = String(cfg.RETELL_API_KEY || '').trim();\nconst headers = cfg.headers || {};\nconst sigHeader = String(headers['x-retell-signature'] || '').trim();\n\n// The exact raw body is required (re-serialised JSON would not match).\nlet raw = null;\ntry { const buf = await this.helpers.getBinaryDataBuffer(0, 'data'); raw = buf.toString('utf8'); }\ncatch (e) { try { raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8'); } catch (e2) { raw = null; } }\nif (!raw) return bad('NO_RAW_BODY');\n\nif (mode !== 'off') {\n  if (!apiKey || apiKey.toUpperCase() === 'CONFIGURE') return bad('NOT_CONFIGURED');\n  const m = /^v=(\\d+),d=(.*)$/.exec(sigHeader);\n  if (!m) return bad('BAD_SIGNATURE_HEADER');\n  const ts = m[1];\n  if (Math.abs(Date.now() - Number(ts)) > 5 * 60 * 1000) return bad('STALE_TIMESTAMP');\n  let crypto;\n  try { crypto = require('crypto'); } catch (e) { return bad('CRYPTO_UNAVAILABLE'); }\n  const expected = crypto.createHmac('sha256', apiKey).update(raw + ts).digest('hex');\n  const a = Buffer.from(expected, 'utf8');\n  const b = Buffer.from(m[2].trim().toLowerCase(), 'utf8');\n  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return bad('SIGNATURE_MISMATCH');\n}\n\nlet payload;\ntry { payload = JSON.parse(raw); } catch (e) { return bad('BAD_JSON'); }\nreturn [{ json: { signatureValid: true, signatureChecked: mode !== 'off', event: payload.event || null, call: payload.call || null } }];\n"
+      },
+      "id": "d0fa04ed-bf21-53c1-88f0-5f49d5dcc524",
+      "name": "Verify Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e1d4db9d-abc7-5d57-afe2-04a151c76f67",
+              "leftValue": "={{ $json.signatureValid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "47f36480-7f5b-5e1e-8874-fb9617e6f70a",
+      "name": "Signature Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received: false }) }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "70483aa2-de9c-5a6c-ae0c-bd17e43c3954",
+      "name": "Respond 401 Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "76442d20-be3e-5c5c-9cea-109d13759f84",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df64b5a7-38b6-5ccf-a63c-d078608ba4e3",
+              "leftValue": "={{ $json.event === 'call_analyzed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "251883ec-392a-580c-aede-7401f978331f",
+      "name": "Is call_analyzed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Extract Call Data (v2): the Google Calendar is the source of truth for bookings.\n// Retell's AI-written analysis fills in the rest. No transcript is stored.\nconst v = $('Verify Signature').first().json;\nconst cfg = $('Configuration').first().json;\nconst zone = cfg.CLINIC_TIMEZONE;\nconst call = v.call || {};\nconst callId = String(call.call_id || '').trim();\nif (!callId) return [{ json: { process: false, reason: 'MISSING_CALL_ID' } }];\n\nconst clean = (x, max) => String(x === undefined || x === null ? '' : x).replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, max);\nconst analysis = call.call_analysis || {};\nconst custom = analysis.custom_analysis_data || {};\nconst truthy = (x) => x === true || String(x).toLowerCase() === 'true';\nconst oneOf = (x, list, d) => (list.includes(x) ? x : d);\nconst tryJson = (s) => { try { return typeof s === 'string' ? JSON.parse(s) : (s || {}); } catch (e) { return {}; } };\n\n// ---- 1. Booking truth from Google Calendar (event description holds \"Retell Call ID: ...\") ----\nconst items = $input.all().map(i => i.json || {});\nconst calendarFailed = items.some(e => e && e.error);\nconst marker = 'Retell Call ID: ' + callId;\nconst ev = items.find(e => e && e.start && e.status !== 'cancelled' && String(e.description || '').split('\\n').some(l => l.trim() === marker));\nconst fromDesc = (label) => {\n  const line = String((ev && ev.description) || '').split('\\n').find(l => l.startsWith(label + ': '));\n  return line ? line.slice(label.length + 2).trim() : '';\n};\n\nlet bookingStatus = oneOf(custom.booking_status, ['booked', 'not_booked', 'failed', 'not_applicable'], 'not_applicable');\nlet bookedDate = clean(custom.booked_date, 20), bookedTime = clean(custom.booked_time, 20);\nlet calName = '', calPhone = '', calService = '';\nif (ev) {\n  const s = DateTime.fromISO(ev.start.dateTime || ev.start.date || '', { zone });\n  if (s.isValid) {\n    bookingStatus = 'booked'; bookedDate = s.toFormat('yyyy-MM-dd'); bookedTime = s.toFormat('h:mm a');\n    calName = clean(fromDesc('Caller name'), 60); calPhone = clean(fromDesc('Caller phone'), 20); calService = clean(fromDesc('Service'), 40);\n  }\n} else if (!calendarFailed && bookingStatus === 'booked') {\n  // The AI claims a booking but no calendar event carries this call ID: do not trust it.\n  bookingStatus = 'unverified'; bookedDate = ''; bookedTime = '';\n}\n\n// ---- 2. Optional extra evidence if Retell included tool calls in this payload (it may not) ----\nconst log = Array.isArray(call.transcript_with_tool_calls) ? call.transcript_with_tool_calls : [];\nconst invocations = log.filter(e => e && e.role === 'tool_call_invocation');\nconst invOf = (name) => invocations.filter(e => e.name === name);\nif (!ev && !calendarFailed && invOf('book_appointment').length && bookingStatus !== 'unverified') bookingStatus = 'failed';\nconst emergency = invOf('send_emergency_alert').length > 0 || truthy(custom.emergency_flag);\nlet transfer = oneOf(custom.transfer_status, ['not_attempted', 'transferred', 'failed', 'declined'], 'not_attempted');\nconst tr = invOf('transfer_call');\nif (tr.length) {\n  const res = log.find(r => r && r.role === 'tool_call_result' && r.tool_call_id === tr[tr.length - 1].tool_call_id);\n  transfer = res && res.successful === false ? 'failed' : 'transferred';\n}\n\n// ---- 3. Row ----\nconst maxSummary = Math.max(100, parseInt(cfg.SUMMARY_MAX_CHARS, 10) || 500);\nconst startMs = Number(call.start_timestamp);\nconst ts = (startMs ? DateTime.fromMillis(startMs) : DateTime.now()).setZone(zone);\nlet outcome = clean(custom.call_outcome, 120);\nif (bookingStatus === 'booked') outcome = 'Appointment booked';\nelse if (bookingStatus === 'unverified') outcome = 'Booking unverified - check the calendar';\nelse if (!outcome) outcome = emergency ? 'Emergency escalated to staff' : (bookingStatus === 'failed' ? 'Booking failed' : 'No booking');\n\nconst row = {\n  'Timestamp': ts.toFormat('yyyy-MM-dd HH:mm:ss'),\n  'Retell Call ID': callId,\n  'Caller Name': calName || clean(custom.caller_name, 60) || 'Not provided',\n  'Caller Phone': calPhone || clean(custom.caller_phone, 20) || clean(call.from_number, 20),\n  'Call Reason': clean(custom.call_reason, 120),\n  'Requested Service': calService || clean(custom.requested_service, 40),\n  'Preferred Appointment Date': clean(custom.preferred_date, 20),\n  'Preferred Appointment Time': clean(custom.preferred_time, 20),\n  'Booked Appointment Date': bookedDate,\n  'Booked Appointment Time': bookedTime,\n  'Booking Status': bookingStatus,\n  'Emergency Flag': emergency ? 'TRUE' : 'FALSE',\n  'Human Transfer Status': transfer,\n  'Call Outcome': outcome,\n  'Call Summary': clean(analysis.call_summary, maxSummary),\n  'Last Updated': DateTime.now().setZone(zone).toFormat('yyyy-MM-dd HH:mm:ss')\n};\nreturn [{ json: { process: true, callId, row, sources: { calendarEvent: !!ev, calendarFailed, analysisFields: Object.keys(custom).length } } }];\n"
+      },
+      "id": "2f4f013b-0f89-5969-97ac-96775566ae10",
+      "name": "Extract Call Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c9319bc4-a5e7-5504-98e0-83f0e263f5c8",
+              "leftValue": "={{ !!($json.call && $json.call.call_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03d4d63a-68e0-53a6-a57b-c7a4660d5a4d",
+      "name": "Has Call ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.LOG_SHEET_NAME }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Retell Call ID",
+              "lookupValue": "={{ $json.callId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3235cc05-fe9e-5c7f-b901-61c58e44d6dc",
+      "name": "Lookup Existing Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        100
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Decide Email: was a summary email already sent for this call? Then build the email.\nconst ex = $('Extract Call Data').first().json;\nconst cfg = $('Configuration').first().json;\nconst existing = $input.all().map(i => i.json).find(r => r && String(r['Retell Call ID'] || '').trim() === ex.callId);\nconst alreadyEmailed = !!existing && String(existing['Summary Email Sent'] || '').trim().toUpperCase() === 'TRUE';\nconst r = ex.row;\nconst to = String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst toOk = /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(to);\nconst base = String(cfg.SUMMARY_EMAIL_SUBJECT || '').trim() || 'Bright Smile Dental \\u2013 New Call Summary';\nconst subject = base + (r['Emergency Flag'] === 'TRUE' ? ' [EMERGENCY]' : '');\nconst booked = r['Booking Status'] === 'booked' ? (r['Booked Appointment Date'] + ' at ' + r['Booked Appointment Time']) : 'None';\nconst text = [\n  'NEW CALL SUMMARY',\n  'Caller name: ' + (r['Caller Name'] || 'Not provided'),\n  'Caller phone: ' + (r['Caller Phone'] || 'Not available'),\n  'Reason for calling: ' + (r['Call Reason'] || 'Not captured'),\n  'Requested service: ' + (r['Requested Service'] || 'Not captured'),\n  'Appointment status: ' + r['Booking Status'],\n  'Appointment date/time: ' + booked,\n  'Emergency: ' + (r['Emergency Flag'] === 'TRUE' ? 'YES - see the separate urgent alert' : 'No'),\n  'Human handoff: ' + r['Human Transfer Status'],\n  'Outcome: ' + r['Call Outcome'],\n  (r['Booking Status'] === 'unverified' ? 'WARNING: the call summary mentions a booking but no calendar event was found. Please check the calendar.' : ''),\n  'Summary: ' + (r['Call Summary'] || 'Not available'),\n  'Retell call ID: ' + ex.callId,\n  'Call time: ' + r['Timestamp'],\n  '',\n  'Automated message from the AI receptionist demo.'\n].join('\\n');\nreturn [{ json: { callId: ex.callId, row: r, send: !alreadyEmailed && toOk, alreadyEmailed, email: { to, subject, text } } }];\n"
+      },
+      "id": "4d7ab612-5858-5810-9055-dba5e922695f",
+      "name": "Decide Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.LOG_SHEET_NAME }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.row['Timestamp'] }}",
+            "Retell Call ID": "={{ $json.row['Retell Call ID'] }}",
+            "Caller Name": "={{ $json.row['Caller Name'] }}",
+            "Caller Phone": "={{ $json.row['Caller Phone'] }}",
+            "Call Reason": "={{ $json.row['Call Reason'] }}",
+            "Requested Service": "={{ $json.row['Requested Service'] }}",
+            "Preferred Appointment Date": "={{ $json.row['Preferred Appointment Date'] }}",
+            "Preferred Appointment Time": "={{ $json.row['Preferred Appointment Time'] }}",
+            "Booked Appointment Date": "={{ $json.row['Booked Appointment Date'] }}",
+            "Booked Appointment Time": "={{ $json.row['Booked Appointment Time'] }}",
+            "Booking Status": "={{ $json.row['Booking Status'] }}",
+            "Emergency Flag": "={{ $json.row['Emergency Flag'] }}",
+            "Human Transfer Status": "={{ $json.row['Human Transfer Status'] }}",
+            "Call Outcome": "={{ $json.row['Call Outcome'] }}",
+            "Call Summary": "={{ $json.row['Call Summary'] }}",
+            "Last Updated": "={{ $json.row['Last Updated'] }}"
+          },
+          "matchingColumns": [
+            "Retell Call ID"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Retell Call ID",
+              "displayName": "Retell Call ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Caller Name",
+              "displayName": "Caller Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Caller Phone",
+              "displayName": "Caller Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Call Reason",
+              "displayName": "Call Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requested Service",
+              "displayName": "Requested Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Preferred Appointment Date",
+              "displayName": "Preferred Appointment Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Preferred Appointment Time",
+              "displayName": "Preferred Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Booked Appointment Date",
+              "displayName": "Booked Appointment Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Booked Appointment Time",
+              "displayName": "Booked Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Booking Status",
+              "displayName": "Booking Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Emergency Flag",
+              "displayName": "Emergency Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Human Transfer Status",
+              "displayName": "Human Transfer Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Call Outcome",
+              "displayName": "Call Outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Call Summary",
+              "displayName": "Call Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary Email Sent",
+              "displayName": "Summary Email Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Last Updated",
+              "displayName": "Last Updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "6e355c79-c8c1-55f8-aee7-e557e1c82747",
+      "name": "Upsert Call Log Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        60
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4918c34c-762c-59a8-947b-0fab150ee79f",
+              "leftValue": "={{ $('Decide Email').first().json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "98bd1133-4064-58b0-9620-ce83405ccd8f",
+      "name": "Send Summary?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Decide Email').first().json.email.to }}",
+        "subject": "={{ $('Decide Email').first().json.email.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Decide Email').first().json.email.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b1667d7-8466-59e8-ae1d-8d79829132a2",
+      "name": "Send Summary Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3120,
+        -40
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.LOG_SHEET_NAME }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Retell Call ID": "={{ $('Decide Email').first().json.callId }}",
+            "Summary Email Sent": "TRUE",
+            "Last Updated": "={{ $now.setZone($('Configuration').first().json.CLINIC_TIMEZONE).toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "Retell Call ID"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Retell Call ID",
+              "displayName": "Retell Call ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Caller Name",
+              "displayName": "Caller Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Caller Phone",
+              "displayName": "Caller Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Call Reason",
+              "displayName": "Call Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Requested Service",
+              "displayName": "Requested Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Preferred Appointment Date",
+              "displayName": "Preferred Appointment Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Preferred Appointment Time",
+              "displayName": "Preferred Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booked Appointment Date",
+              "displayName": "Booked Appointment Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booked Appointment Time",
+              "displayName": "Booked Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booking Status",
+              "displayName": "Booking Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Emergency Flag",
+              "displayName": "Emergency Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Human Transfer Status",
+              "displayName": "Human Transfer Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Call Outcome",
+              "displayName": "Call Outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Call Summary",
+              "displayName": "Call Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Summary Email Sent",
+              "displayName": "Summary Email Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Updated",
+              "displayName": "Last Updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "9057b3fd-bd2a-5627-8ecf-3a60d072ffbf",
+      "name": "Mark Email Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3360,
+        -40
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Failure Alert (Google Sheets lookup): tell the administrator that this call was NOT fully processed.\nconst STEP = 'Google Sheets lookup';\nconst cfg = $('Configuration').first().json;\nconst isSet = (x) => x !== undefined && x !== null && String(x).trim() !== '' && String(x).trim().toUpperCase() !== 'CONFIGURE';\nlet callId = 'unknown';\ntry { callId = $('Extract Call Data').first().json.callId || 'unknown'; } catch (e) {}\nconst err = $input.first().json.error;\nconst msg = String((err && (err.message || err.description)) || 'Unknown error').replace(/[\\u0000-\\u001f]+/g, ' ').slice(0, 300);\nconst to = isSet(cfg.ADMIN_ALERT_EMAIL) ? String(cfg.ADMIN_ALERT_EMAIL).trim() : String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst subject = 'Bright Smile - call log processing failed: ' + STEP;\nconst text = [\n  'A call could not be fully processed.',\n  'Failed step: ' + STEP,\n  'Retell call ID: ' + callId,\n  'Error: ' + msg,\n  '',\n  'What to do: check the Google/Gmail credentials in n8n, then re-run this execution or add the row to the sheet by hand.',\n  'Note: Retell already received a success response, so it will not retry this call automatically.'\n].join('\\n');\nreturn [{ json: { to, subject, text } }];\n"
+      },
+      "id": "820343a0-d727-5b04-8f90-8f8f6fea1c6c",
+      "name": "Fail - Lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Failure Alert (Google Sheets write): tell the administrator that this call was NOT fully processed.\nconst STEP = 'Google Sheets write';\nconst cfg = $('Configuration').first().json;\nconst isSet = (x) => x !== undefined && x !== null && String(x).trim() !== '' && String(x).trim().toUpperCase() !== 'CONFIGURE';\nlet callId = 'unknown';\ntry { callId = $('Extract Call Data').first().json.callId || 'unknown'; } catch (e) {}\nconst err = $input.first().json.error;\nconst msg = String((err && (err.message || err.description)) || 'Unknown error').replace(/[\\u0000-\\u001f]+/g, ' ').slice(0, 300);\nconst to = isSet(cfg.ADMIN_ALERT_EMAIL) ? String(cfg.ADMIN_ALERT_EMAIL).trim() : String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst subject = 'Bright Smile - call log processing failed: ' + STEP;\nconst text = [\n  'A call could not be fully processed.',\n  'Failed step: ' + STEP,\n  'Retell call ID: ' + callId,\n  'Error: ' + msg,\n  '',\n  'What to do: check the Google/Gmail credentials in n8n, then re-run this execution or add the row to the sheet by hand.',\n  'Note: Retell already received a success response, so it will not retry this call automatically.'\n].join('\\n');\nreturn [{ json: { to, subject, text } }];\n"
+      },
+      "id": "38f70733-145f-512b-8652-c619958f9251",
+      "name": "Fail - Upsert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Failure Alert (Summary email send): tell the administrator that this call was NOT fully processed.\nconst STEP = 'Summary email send';\nconst cfg = $('Configuration').first().json;\nconst isSet = (x) => x !== undefined && x !== null && String(x).trim() !== '' && String(x).trim().toUpperCase() !== 'CONFIGURE';\nlet callId = 'unknown';\ntry { callId = $('Extract Call Data').first().json.callId || 'unknown'; } catch (e) {}\nconst err = $input.first().json.error;\nconst msg = String((err && (err.message || err.description)) || 'Unknown error').replace(/[\\u0000-\\u001f]+/g, ' ').slice(0, 300);\nconst to = isSet(cfg.ADMIN_ALERT_EMAIL) ? String(cfg.ADMIN_ALERT_EMAIL).trim() : String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst subject = 'Bright Smile - call log processing failed: ' + STEP;\nconst text = [\n  'A call could not be fully processed.',\n  'Failed step: ' + STEP,\n  'Retell call ID: ' + callId,\n  'Error: ' + msg,\n  '',\n  'What to do: check the Google/Gmail credentials in n8n, then re-run this execution or add the row to the sheet by hand.',\n  'Note: Retell already received a success response, so it will not retry this call automatically.'\n].join('\\n');\nreturn [{ json: { to, subject, text } }];\n"
+      },
+      "id": "18c0272a-caed-5e3c-8cb1-5a36576aacde",
+      "name": "Fail - Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Build Failure Alert (Marking summary as sent): tell the administrator that this call was NOT fully processed.\nconst STEP = 'Marking summary as sent';\nconst cfg = $('Configuration').first().json;\nconst isSet = (x) => x !== undefined && x !== null && String(x).trim() !== '' && String(x).trim().toUpperCase() !== 'CONFIGURE';\nlet callId = 'unknown';\ntry { callId = $('Extract Call Data').first().json.callId || 'unknown'; } catch (e) {}\nconst err = $input.first().json.error;\nconst msg = String((err && (err.message || err.description)) || 'Unknown error').replace(/[\\u0000-\\u001f]+/g, ' ').slice(0, 300);\nconst to = isSet(cfg.ADMIN_ALERT_EMAIL) ? String(cfg.ADMIN_ALERT_EMAIL).trim() : String(cfg.CLINIC_ALERT_EMAIL || '').trim();\nconst subject = 'Bright Smile - call log processing failed: ' + STEP;\nconst text = [\n  'A call could not be fully processed.',\n  'Failed step: ' + STEP,\n  'Retell call ID: ' + callId,\n  'Error: ' + msg,\n  '',\n  'What to do: check the Google/Gmail credentials in n8n, then re-run this execution or add the row to the sheet by hand.',\n  'Note: Retell already received a success response, so it will not retry this call automatically.'\n].join('\\n');\nreturn [{ json: { to, subject, text } }];\n"
+      },
+      "id": "31668c94-3576-5313-ab81-1801eb34ef9b",
+      "name": "Fail - Mark Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1154233b-4226-5ceb-ab2c-032f2062b0ee",
+      "name": "Send Admin Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3860,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Configuration').first().json.GOOGLE_CALENDAR_ID }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.minus({ days: 1 }).toISO() }}",
+        "timeMax": "={{ $now.plus({ days: Number($('Configuration').first().json.BOOKING_LOOKUP_DAYS) || 90 }).toISO() }}",
+        "options": {
+          "singleEvents": true,
+          "query": "={{ $json.call.call_id }}"
+        }
+      },
+      "id": "13d50da2-769d-5c2b-9ef9-54ee4c6a4ace",
+      "name": "Find Booking in Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        160
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Retell Webhook - post-call": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration": {
+      "main": [
+        [
+          {
+            "node": "Verify Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Signature": {
+      "main": [
+        [
+          {
+            "node": "Signature Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature Valid?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401 Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200 OK": {
+      "main": [
+        [
+          {
+            "node": "Is call_analyzed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is call_analyzed?": {
+      "main": [
+        [
+          {
+            "node": "Has Call ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Call Data": {
+      "main": [
+        [
+          {
+            "node": "Lookup Existing Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Call ID?": {
+      "main": [
+        [
+          {
+            "node": "Find Booking in Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Existing Row": {
+      "main": [
+        [
+          {
+            "node": "Decide Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail - Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Email": {
+      "main": [
+        [
+          {
+            "node": "Upsert Call Log Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Call Log Row": {
+      "main": [
+        [
+          {
+            "node": "Send Summary?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail - Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Summary?": {
+      "main": [
+        [
+          {
+            "node": "Send Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Summary Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Email Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail - Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Email Sent": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fail - Mark Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail - Lookup": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail - Upsert": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail - Email": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail - Mark Sent": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Booking in Calendar": {
+      "main": [
+        [
+          {
+            "node": "Extract Call Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
