@@ -38,8 +38,6 @@ The project is a set of **four production-style n8n workflows** that act as the 
 | 🎥 **Video demo** | `[Watch the demo](https://youtu.be/90Lc6ChhEVI) |
 
 
-![Architecture overview](assets/screenshots/architecture-overview.png)
-
 ---
 
 ## ✨ Features
