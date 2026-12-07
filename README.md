@@ -92,7 +92,6 @@ flowchart LR
 
 ## 🖼️ Screenshots
 
-> 📌 *Upload your images to `assets/screenshots/` using the file names suggested in [assets/screenshots/README.md](assets/screenshots/README.md).*
 
 | Workflow 1: Check Availability | Workflow 2: Book Appointment |
 |---|---|
@@ -262,12 +261,10 @@ Released under the [MIT License](LICENSE).
 
 ## 👤 Contact
 
-**Areel Arshad** · Founder, **Nevora Labs** (AI automation agency)
-
-- 🌐 Website: [nevoraalabs.com](https://nevoraalabs.com)
-- 💼 LinkedIn: `<add your link>`
-- 📧 Email: `<add your email>`
-- 🐙 GitHub: [`@<your-username>`](https://github.com/<your-username>)
+**Areel Arshad** · **AI Automation Developer** 
+- 💼 LinkedIn: `https://www.linkedin.com/in/buildwithareel/`
+- 📧 Email: `buildwithai786@gmail.com`
+- 🐙 GitHub: [`@buildwithareel>`](https://github.com/buildwithareel)
 
 ---
 
@@ -275,6 +272,6 @@ Released under the [MIT License](LICENSE).
 
 ⭐ If this project helps you, please give it a star.
 
-*Built with ❤️ by Nevora Labs*
+*Built with ❤️ by Areel Arshad*
 
 </div>
