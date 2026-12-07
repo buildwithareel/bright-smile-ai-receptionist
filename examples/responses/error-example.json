@@ -1,0 +1,7 @@
+{
+  "result": {
+    "success": false,
+    "error_code": "CALENDAR_ERROR",
+    "message": "The calendar could not be checked right now. Apologize, do not guess availability, and offer a staff callback."
+  }
+}

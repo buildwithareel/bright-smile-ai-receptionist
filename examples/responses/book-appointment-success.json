@@ -1,0 +1,14 @@
+{
+  "result": {
+    "success": true,
+    "status": "booked",
+    "already_booked": false,
+    "event_id": "example_event_id",
+    "start": "2026-12-11T10:30:00-05:00",
+    "end": "2026-12-11T11:15:00-05:00",
+    "spoken": "Friday, December 11 at 10:30 AM",
+    "service": "teeth_cleaning",
+    "duration_minutes": 45,
+    "message": "Appointment confirmed in the calendar. You may now tell the caller it is booked."
+  }
+}

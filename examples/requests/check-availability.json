@@ -1,0 +1,9 @@
+{
+  "call": { "call_id": "call_test_0001" },
+  "args": {
+    "service": "teeth_cleaning",
+    "preferred_date": "2026-12-11",
+    "preferred_time": "10:30",
+    "time_window": "morning"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "call": { "call_id": "call_test_0002", "from_number": "+15551234567" },
+  "args": {
+    "emergency_category": "facial_or_gum_swelling",
+    "urgency_level": "urgent",
+    "short_caller_statement": "Swelling on the right side of my face since last night.",
+    "caller_name": "Jane Doe",
+    "caller_phone": "+15551234567"
+  }
+}

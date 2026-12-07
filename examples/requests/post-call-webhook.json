@@ -1,0 +1,24 @@
+{
+  "event": "call_analyzed",
+  "call": {
+    "call_id": "call_test_0001",
+    "from_number": "+15551234567",
+    "call_analysis": {
+      "call_summary": "Caller booked a teeth cleaning for Friday morning.",
+      "custom_analysis_data": {
+        "caller_name": "Jane Doe",
+        "caller_phone": "+15551234567",
+        "call_reason": "Book a cleaning",
+        "requested_service": "teeth_cleaning",
+        "preferred_date": "2026-12-11",
+        "preferred_time": "10:30",
+        "booking_status": "booked",
+        "booked_date": "2026-12-11",
+        "booked_time": "10:30 AM",
+        "emergency_flag": false,
+        "transfer_status": "not_applicable",
+        "call_outcome": "Appointment booked"
+      }
+    }
+  }
+}
