@@ -32,12 +32,11 @@ The project is a set of **four production-style n8n workflows** that act as the 
 
 ## 🎬 Demo
 
-> 📌 *Add your demo assets here after uploading them to `assets/demo/`.*
 
 | | |
 |---|---|
-| 🎥 **Video demo** | `[Watch the demo](assets/demo/demo.mp4)` *(or paste your YouTube / Loom link)* |
-| 📞 **Sample call recording** | `[Listen](assets/demo/sample-call.mp3)` |
+| 🎥 **Video demo** | `[Watch the demo](https://youtu.be/90Lc6ChhEVI) |
+
 
 ![Architecture overview](assets/screenshots/architecture-overview.png)
 
